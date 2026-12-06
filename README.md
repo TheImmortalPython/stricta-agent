@@ -26,8 +26,8 @@ A deterministic, phase-gated agent orchestration engine built on Paninian Karaka
 <img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python Version">
 <br>
 <br>
-<a href="https://github.com/TheImmortalPython/immortal-inference/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-blue.svg" alt="License: AGPLv3"></a>
-<a href="https://github.com/TheImmortalPython/immortal-inference/blob/main/LICENSE-COMMERCIAL.md"><img src="https://img.shields.io/badge/license-Commercial-green.svg" alt="License: Commercial"></a>
+<a href="https://github.com/TheImmortalPython/stricta-agent/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-blue.svg" alt="License: AGPLv3"></a>
+<a href="https://github.com/TheImmortalPython/stricta-agent/blob/main/LICENSE-COMMERCIAL.md"><img src="https://img.shields.io/badge/license-Commercial-green.svg" alt="License: Commercial"></a>
 </p>
   
 Dual-licensed under **AGPLv3** and **Commercial Terms**.
