@@ -35,6 +35,7 @@ class StrictaAgentRunner:
             "artifacts": {},
         }
         self.audit_queue: list[Dict[str, Any]] = []
+        self.attempt_log: list[Dict[str, Any]] = []
 
     def register_node(self, node: KarakaTaskNode) -> None:
         self.task_graph[node.node_id] = node
@@ -80,6 +81,26 @@ class StrictaAgentRunner:
         }
         ledger.append(entry)
 
+    def _record_attempt(
+        self,
+        node: KarakaTaskNode,
+        outcome: str,
+        error: Optional[str] = None,
+        snapshot_ref: Optional[str] = None,
+    ) -> None:
+        self.attempt_log.append(
+            {
+                "attempt_id": len(self.attempt_log) + 1,
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "node_id": node.node_id,
+                "phase": node.role_phase.value,
+                "retry_count": node.retry_count,
+                "outcome": outcome,
+                "error": error,
+                "snapshot_ref": snapshot_ref,
+            }
+        )
+
     def step_node(self, node_id: str) -> Dict[str, Any]:
         node = self.task_graph[node_id]
         if not self._dependencies_satisfied(node):
@@ -96,8 +117,10 @@ class StrictaAgentRunner:
             node_state=copy.deepcopy(node),
             runtime_state=copy.deepcopy(self.runtime_state),
         )
+        snapshot_ref = snapshot.created_at or datetime.now(timezone.utc).isoformat()
         node.status = NodeStatus.ACTIVE
 
+        rejected_by_critic = False
         try:
             proposal: ActionProposal = self.generator.propose_action(
                 node=node,
@@ -112,6 +135,7 @@ class StrictaAgentRunner:
                 runtime_state=self.runtime_state,
             )
             if not verdict.accepted:
+                rejected_by_critic = True
                 self.audit_queue.append(
                     {
                         "node_id": node.node_id,
@@ -124,6 +148,7 @@ class StrictaAgentRunner:
 
             result = self._execute_tool(proposal)
             self._record_ledger_entry(node, proposal, result)
+            self._record_attempt(node, outcome="accepted", snapshot_ref=snapshot_ref)
             self._advance_phase(node)
             if node.role_phase == RoleProgression.COMPLETE:
                 node.status = NodeStatus.VERIFIED
@@ -137,6 +162,13 @@ class StrictaAgentRunner:
                 "accepted": True,
             }
         except Exception as exc:
+            outcome = "rejected" if rejected_by_critic else "failed"
+            self._record_attempt(
+                node,
+                outcome=outcome,
+                error=str(exc),
+                snapshot_ref=snapshot_ref,
+            )
             self.task_graph[node.node_id] = snapshot.node_state
             self.runtime_state = snapshot.runtime_state
             restored_node = self.task_graph[node.node_id]
