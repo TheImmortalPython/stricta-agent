@@ -223,6 +223,7 @@ def _run_six_node_with_transient_rollback(
         },
         "audit_count": len(runner.audit_queue),
         "ledger_entries": len(runner.runtime_state.get("ledger", [])),
+        "attempt_log_count": len(runner.attempt_log),
         "ledger_path": str(path_obj),
         "persisted_count": persisted_count,
     }
@@ -257,6 +258,11 @@ def _assert_six_node_summary(
         assert target_info.get("retry_count", 0) >= 1, (
             f"[{expected_backend}] Expected {rollback_target_node} retry_count >= 1, "
             f"got {target_info}"
+        )
+        assert summary.get("attempt_log_count", 0) > summary["ledger_entries"], (
+            f"[{expected_backend}] Expected attempt_log_count > ledger_entries "
+            f"on rollback path, got attempt_log={summary.get('attempt_log_count')} "
+            f"ledger={summary['ledger_entries']}"
         )
 
     for nid in sorted(EXPECTED_SIX_NODES):
@@ -395,8 +401,7 @@ def smoke_test_six_node_stricta(
             "sqlite": clean_sqlite,
             "parity": clean_parity,
         },
-        "rollback_arm": {
-            "target_node": rollback_target_node,
+        "rollback": {
             "jsonl": rollback_jsonl,
             "sqlite": rollback_sqlite,
             "parity": rollback_parity,
@@ -405,6 +410,6 @@ def smoke_test_six_node_stricta(
 
 
 if __name__ == "__main__":
-    result = smoke_test_six_node_stricta(rollback_target_node="NODE-D")
+    result = smoke_test_six_node_stricta()
     print("STRICTA SIX-NODE SMOKE TEST PASSED:")
     print(json.dumps(result, indent=2, ensure_ascii=False))
