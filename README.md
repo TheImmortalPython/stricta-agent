@@ -14,7 +14,7 @@
 
 <p><h1>Stricta: Deterministic Agent Orchestration Runtime</h1></p>
 
-A deterministic, phase-gated agent orchestration engine built on Paninian Karaka task modeling, structural logit masking, shadow verification, single-attempt rollback recovery, and dual-backend ledger persistence (JSONL and SQLite).
+A deterministic, phase-gated agent orchestration engine built on Paninian Karaka task modeling, structural logit masking, shadow verification, single-attempt rollback recovery, dual-backend ledger persistence (JSONL and SQLite), and a separate append-only attempt log.
 
 ---
 
@@ -42,7 +42,7 @@ Stricta is a deterministic Python orchestration engine for AI agents. Instead of
 
 `Stricta` structures multi-step agent execution around explicit dependency graphs and deterministic lifecycle phases (`INIT` → `TARGET` → `BOUNDARY` → `COMPLETE`) rather than unconstrained conversational loops. Each task is modeled as a `KarakaTaskNode` with structured semantic roles (`karta`, `karma`, `karana`, `sampradana`, `apadana`, `adhikarana`) and explicit upstream dependencies.
 
-During execution, `StrictaAgentRunner` pairs local Hugging Face model inference (`HuggingFacePrimaryGenerator`) with structural token constraints (`PaninianKarakaLogitsProcessorFactory`), validates proposed transitions through `ShadowCritic`, recovers from single-attempt transient failures via rollback, and records accepted steps across JSONL and SQLite persistence backends.
+During execution, `StrictaAgentRunner` pairs local Hugging Face model inference (`HuggingFacePrimaryGenerator`) with structural token constraints (`PaninianKarakaLogitsProcessorFactory`), validates proposed transitions through `ShadowCritic`, recovers from single-attempt transient failures via rollback, records accepted steps across JSONL and SQLite persistence backends, and maintains a separate append-only `attempt_log` (with outcomes and snapshot references) for full attempt history.
 
 ### Standard Agent Loops vs. Deterministic Control Planes
 
@@ -51,7 +51,7 @@ During execution, `StrictaAgentRunner` pairs local Hugging Face model inference 
 | **Execution Flow** | Free-form prompt loops | Explicit DAGs & phase gates |
 | **Output Enforcement** | Prompt engineering & retries | Structural logit masking |
 | **Error Recovery** | Re-prompting or full restart | Isolated single-step snapshot rollback |
-| **Auditability** | Unstructured chat logs | Replayable, parity-checked state ledgers |
+| **Auditability** | Unstructured chat logs | Replayable, parity-checked committed ledgers + separate attempt log |
 
 ## Use Cases
 
@@ -60,7 +60,7 @@ Built on `Stricta`'s core orchestration, masking, and persistence primitives, yo
 * **Deterministic Multi-Step Task & Workflow Engines:** Construct structured execution pipelines where every stage is defined by explicit Karaka semantic slots and dependency links, holding downstream nodes until upstream prerequisites reach `VERIFIED` and `COMPLETE`.
 * **Constrained Local LLM Execution Pipelines:** Build local Hugging Face inference workflows that apply structural logit masking and identifier boosting during token generation rather than relying solely on free-form prompting.
 * **Resilient Join & Convergence Orchestrators:** Coordinate multi-branch graphs—including deeper trees and multi-convergence topologies—that synchronize parallel or sequential branches and recover cleanly from a single transient failure at a join node without corrupting completed upstream work.
-* **Auditable & Replayable Ledger-Backed Agents:** Create execution harnesses that persist accepted steps to JSONL or SQLite ledgers, query historical state transitions, and verify cross-backend parity with `assert_ledgers_match`.
+* **Auditable & Replayable Ledger-Backed Agents:** Create execution harnesses that persist accepted steps to JSONL or SQLite ledgers, query historical state transitions, verify cross-backend parity with `assert_ledgers_match`, and retain a complete attempt history (including failures and recoveries) via `attempt_log`.
 * **Self-Contained Local or Browser Runtime Harnesses:** Assemble lightweight local or browser-hosted agent loops around `StrictaAgentRunner` and `ShadowCritic` where candidate actions are evaluated against confidence and state-change checks before committing state transitions.
 * **Custom Domain & Role-Driven State Machines:** Model specialized task lifecycles tailored to custom `karta`, `karma`, `karana`, `sampradana`, `apadana`, and `adhikarana` assignments for controlled, repeatable automation.
 
